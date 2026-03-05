@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Cotton Market Intelligence Dashboard — Live crushing economics and mandi decision support for cottonseed oil mill traders" />
+  <meta name="theme-color" content="#080a0e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Cotton MID — Market Intelligence Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ─────────────────── LOADING OVERLAY ─────────────────── -->
+<div id="loading-overlay" class="loading-overlay">
+  <div class="loading-spinner"></div>
+  <span class="loading-text">Fetching Market Data…</span>
+</div>
+
+<!-- ─────────────────── APP SHELL ───────────────────────── -->
+<div id="app">
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="brand-icon">🌾</div>
+        <div class="brand-text">
+          <h1>Cotton MID</h1>
+          <span>Market Intelligence Dashboard</span>
+        </div>
+      </div>
+      <div class="header-status">
+        <div class="status-live">
+          <div class="pulse-dot"></div>
+          LIVE
+        </div>
+        <div class="status-time" id="last-update">—:—:—</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- AUTO-REFRESH BAR -->
+  <div class="refresh-bar">
+    <div class="refresh-progress">
+      <div class="refresh-fill" id="refresh-fill"></div>
+    </div>
+    <span class="refresh-label" id="refresh-countdown">Refresh in 60s</span>
+    <button class="btn-refresh" id="btn-refresh">↻ NOW</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 0 — FINAL DECISION PANEL  (top-of-mind)
+  ═══════════════════════════════════════════════════════ -->
+
+  <div id="decision-banner" class="decision-banner normal">
+    <div class="decision-left">
+      <span class="decision-label">TODAY'S SIGNAL</span>
+      <span class="decision-signal" id="decision-signal">NORMAL BUY</span>
+    </div>
+    <div class="decision-margin">
+      <span class="margin-label">MARGIN / QTL</span>
+      <span class="margin-value" id="decision-margin-val">+0</span>
+      <span class="margin-unit">₹ per quintal</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       MANUAL OVERRIDE TOGGLE
+  ═══════════════════════════════════════════════════════ -->
+
+  <label class="override-toggle" for="override-toggle-checkbox">
+    <div class="toggle-switch">
+      <input type="checkbox" id="override-toggle-checkbox" />
+      <div class="toggle-track"></div>
+      <div class="toggle-thumb"></div>
+    </div>
+    <span class="toggle-label">Manual Price Override</span>
+  </label>
+
+  <!-- Manual Input Fields (hidden by default) -->
+  <div id="manual-inputs" class="price-grid" style="display:none; padding: 0 12px; margin-top:8px;">
+    <div class="price-card editing">
+      <div class="price-card-label">Seed Price <span class="price-unit">₹/qtl</span></div>
+      <input type="number" id="manual-seed" class="price-input" placeholder="e.g. 5800" />
+    </div>
+    <div class="price-card editing">
+      <div class="price-card-label">Oil Price <span class="price-unit">₹/kg</span></div>
+      <input type="number" id="manual-oil" class="price-input" placeholder="e.g. 112" />
+    </div>
+    <div class="price-card editing">
+      <div class="price-card-label">Cake Price <span class="price-unit">₹/kg</span></div>
+      <input type="number" id="manual-cake" class="price-input" placeholder="e.g. 22" />
+    </div>
+    <div class="price-card editing">
+      <div class="price-card-label">Kapas Price <span class="price-unit">₹/qtl</span></div>
+      <input type="number" id="manual-kapas" class="price-input" placeholder="e.g. 7200" />
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 1 — MARKET PRICES
+  ═══════════════════════════════════════════════════════ -->
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Market Prices</span>
+      <span class="section-badge">LIVE</span>
+    </div>
+    <div class="price-grid">
+
+      <!-- Cottonseed -->
+      <div class="price-card">
+        <div class="price-card-label">
+          Cottonseed
+          <span class="price-unit">₹/qtl</span>
+        </div>
+        <div class="price-display" id="disp-seed">—</div>
+      </div>
+
+      <!-- Oil -->
+      <div class="price-card">
+        <div class="price-card-label">
+          CS Oil
+          <span class="price-unit">₹/kg</span>
+        </div>
+        <div class="price-display" id="disp-oil">—</div>
+      </div>
+
+      <!-- Cake -->
+      <div class="price-card">
+        <div class="price-card-label">
+          CS Cake
+          <span class="price-unit">₹/kg</span>
+        </div>
+        <div class="price-display" id="disp-cake">—</div>
+      </div>
+
+      <!-- Kapas -->
+      <div class="price-card">
+        <div class="price-card-label">
+          Kapas
+          <span class="price-unit">₹/qtl</span>
+        </div>
+        <div class="price-display" id="disp-kapas">—</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 2 — CRUSHING ECONOMICS
+  ═══════════════════════════════════════════════════════ -->
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Crushing Economics</span>
+      <span class="section-badge">9kg Oil · 86kg Cake</span>
+    </div>
+    <div class="card">
+      <div class="card-inner">
+
+        <div class="econ-row">
+          <span class="econ-label">
+            <span class="econ-icon" style="background:rgba(245,158,11,0.1)">🛢</span>
+            Oil Revenue
+          </span>
+          <span class="econ-value" id="econ-oil-rev">—</span>
+        </div>
+
+        <div class="econ-row">
+          <span class="econ-label">
+            <span class="econ-icon" style="background:rgba(132,204,22,0.1)">🌿</span>
+            Cake Revenue
+          </span>
+          <span class="econ-value" id="econ-cake-rev">—</span>
+        </div>
+
+        <div class="econ-divider"></div>
+
+        <div class="econ-row">
+          <span class="econ-label">
+            <span class="econ-icon" style="background:rgba(99,102,241,0.1)">∑</span>
+            Total Revenue
+          </span>
+          <span class="econ-value highlight" id="econ-total-rev">—</span>
+        </div>
+
+        <div class="econ-row">
+          <span class="econ-label">
+            <span class="econ-icon" style="background:rgba(239,68,68,0.1)">⚙</span>
+            Crushing Cost
+          </span>
+          <span class="econ-value" id="econ-crush-cost">₹200</span>
+        </div>
+
+        <div class="econ-divider"></div>
+
+        <div class="econ-row">
+          <span class="econ-label">
+            <span class="econ-icon" style="background:rgba(245,158,11,0.12)">⚖</span>
+            Break-Even Price
+          </span>
+          <span class="econ-value highlight" id="econ-breakeven">—</span>
+        </div>
+
+        <div class="econ-row" style="padding-bottom:0; border-bottom:none;">
+          <span class="econ-label" style="font-weight:600; color:var(--text-primary);">
+            <span class="econ-icon" style="background:rgba(34,197,94,0.1)">📊</span>
+            Crushing Margin
+          </span>
+          <span class="econ-value positive" id="econ-margin" style="font-size:20px;">—</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 3 — MANDI AUCTION TOOL
+  ═══════════════════════════════════════════════════════ -->
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Mandi Auction Tool</span>
+      <span class="section-badge">BIDDING</span>
+    </div>
+    <div class="mandi-grid">
+
+      <div class="mandi-stat">
+        <div class="mandi-stat-label">Current<br>Seed Price</div>
+        <div class="mandi-stat-value current" id="mandi-current">—</div>
+        <div class="mandi-stat-sub">Market rate</div>
+      </div>
+
+      <div class="mandi-stat" style="border-color: rgba(245,158,11,0.3); background: var(--amber-subtle);">
+        <div class="mandi-stat-label">Max Safe<br>Bid Price</div>
+        <div class="mandi-stat-value bid" id="mandi-maxbid">—</div>
+        <div class="mandi-stat-sub">Break-even − ₹100</div>
+      </div>
+
+      <div class="mandi-stat">
+        <div class="mandi-stat-label">Profit<br>Buffer</div>
+        <div class="mandi-stat-value buffer" id="mandi-buffer">—</div>
+        <div class="mandi-stat-sub">vs current price</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 4 — MARKET TREND INDICATORS
+  ═══════════════════════════════════════════════════════ -->
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Market Trends</span>
+    </div>
+    <div class="trend-list">
+
+      <div class="trend-item">
+        <span class="trend-label">
+          <span class="emoji">🛢</span>
+          Oil Price Trend
+        </span>
+        <span id="trend-oil">—</span>
+      </div>
+
+      <div class="trend-item">
+        <span class="trend-label">
+          <span class="emoji">🌿</span>
+          Cake Price Trend
+        </span>
+        <span id="trend-cake">—</span>
+      </div>
+
+      <div class="trend-item">
+        <span class="trend-label">
+          <span class="emoji">🌾</span>
+          Seed Supply Trend
+        </span>
+        <span id="trend-supply">—</span>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 5 — PRICE SENSITIVITY CALCULATOR
+  ═══════════════════════════════════════════════════════ -->
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Price Sensitivity</span>
+      <span class="section-badge">₹1 IMPACT</span>
+    </div>
+    <div class="sensitivity-grid">
+
+      <div class="sens-card">
+        <div class="sens-title">Oil Price</div>
+        <div class="sens-formula">Oil + ₹1/kg →</div>
+        <div class="sens-result">+₹9/qtl</div>
+        <div class="sens-desc">Every ₹1 rise in oil adds ₹9 to seed value (9 kg yield)</div>
+      </div>
+
+      <div class="sens-card">
+        <div class="sens-title">Cake Price</div>
+        <div class="sens-formula">Cake + ₹1/kg →</div>
+        <div class="sens-result">+₹86/qtl</div>
+        <div class="sens-desc">Every ₹1 rise in cake adds ₹86 to seed value (86 kg yield)</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 6 — FORECAST MODULE
+  ═══════════════════════════════════════════════════════ -->
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Seed Value Forecast</span>
+      <span class="section-badge">SCENARIO</span>
+    </div>
+    <div class="card">
+      <div class="card-inner">
+
+        <div class="forecast-inputs">
+          <div class="forecast-input-group">
+            <label for="forecast-input-oil">Expected Oil (₹/kg)</label>
+            <input type="number" id="forecast-input-oil" class="forecast-input" placeholder="112" />
+          </div>
+          <div class="forecast-input-group">
+            <label for="forecast-input-cake">Expected Cake (₹/kg)</label>
+            <input type="number" id="forecast-input-cake" class="forecast-input" placeholder="22" />
+          </div>
+        </div>
+
+        <div class="forecast-result">
+          <div class="forecast-price-wrap">
+            <span class="forecast-label-sm">Forecast Seed Price</span>
+            <span class="forecast-price" id="forecast-price">—</span>
+            <span class="forecast-per">₹ per quintal</span>
+          </div>
+          <div class="market-outlook">
+            <span class="outlook-label">MARKET</span>
+            <span class="outlook-signal neutral" id="forecast-outlook">—</span>
+          </div>
+        </div>
+
+        <div style="margin-top: 12px; padding: 10px 12px; background: var(--bg-card2); border-radius: 6px; border: 1px solid var(--border);">
+          <span style="font-family: var(--mono); font-size: 10px; color: var(--text-muted); letter-spacing: 0.04em;">
+            Formula: (Oil × 9) + (Cake × 86) − ₹200 Crushing Cost
+          </span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 7 — SUPPLY INDICATORS
+  ═══════════════════════════════════════════════════════ -->
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Supply Indicators</span>
+      <span class="section-badge">TODAY</span>
+    </div>
+    <div class="supply-grid">
+
+      <div class="supply-card">
+        <div class="supply-icon">🌱</div>
+        <div class="supply-label">Kapas<br>Arrivals</div>
+        <div class="supply-value medium" id="supply-kapas">—</div>
+      </div>
+
+      <div class="supply-card">
+        <div class="supply-icon">⚙️</div>
+        <div class="supply-label">Ginning<br>Activity</div>
+        <div class="supply-value active" id="supply-gin">—</div>
+      </div>
+
+      <div class="supply-card">
+        <div class="supply-icon">🌾</div>
+        <div class="supply-label">Seed<br>Supply</div>
+        <div class="supply-value medium" id="supply-seed">—</div>
+      </div>
+
+    </div>
+
+    <!-- Supply context note -->
+    <div style="margin-top: 8px; padding: 10px 14px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px;">
+      <span style="font-family: var(--mono); font-size: 10px; color: var(--text-muted); line-height: 1.6;">
+        🔴 High arrivals = supply pressure → seed prices may fall<br>
+        🟢 Low arrivals  = tight supply  → seed prices may rise
+      </span>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 8 — REGIONAL MARKETS
+  ═══════════════════════════════════════════════════════ -->
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Regional Mandis</span>
+      <span class="section-badge">SEED ₹/QTL</span>
+    </div>
+    <div class="markets-list" id="markets-container">
+      <!-- populated by JS -->
+      <div style="padding: 16px; text-align:center; font-family: var(--mono); font-size:11px; color: var(--text-muted);">
+        Loading market data…
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SECTION 9 — FINAL DECISION SUMMARY
+  ═══════════════════════════════════════════════════════ -->
+
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">Decision Summary</span>
+    </div>
+    <div class="card">
+      <div class="card-inner">
+
+        <div class="econ-row">
+          <span class="econ-label">
+            <span class="econ-icon" style="background:rgba(245,158,11,0.1)">📊</span>
+            Crushing Margin
+          </span>
+          <span class="econ-value" id="summary-margin">—</span>
+        </div>
+
+        <div class="econ-row">
+          <span class="econ-label">
+            <span class="econ-icon" style="background:rgba(99,102,241,0.1)">🔮</span>
+            Forecast Seed Price
+          </span>
+          <span class="econ-value highlight" id="summary-forecast">—</span>
+        </div>
+
+        <div class="econ-row" style="border:none;">
+          <span class="econ-label">
+            <span class="econ-icon" style="background:rgba(34,197,94,0.1)">📦</span>
+            Supply Trend
+          </span>
+          <span id="summary-supply">—</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────── FOOTER ─────────────────── -->
+  <footer class="app-footer">
+    <p class="footer-text">
+      Cotton Market Intelligence Dashboard v1.0<br>
+      Data refreshes every 60 seconds · For informational use only<br>
+      Crushing yields: 9kg oil · 86kg cake per quintal seed<br>
+      Crushing cost: ₹200/qtl · Safety margin: ₹100/qtl
+    </p>
+  </footer>
+
+</div><!-- /#app -->
+
+<script src="app.js"></script>
+
+<script>
+  // Patch renderAll to also update decision summary
+  const _origRenderAll = window.renderAll || (() => {});
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // Extend renderAll to populate the summary section
+    const originalInit = window.init;
+    const patchSummary = () => {
+      // These IDs need to mirror calcEconomics + calcForecast outputs
+      const intervalPatch = setInterval(() => {
+        if (typeof calcEconomics === 'undefined') return;
+        clearInterval(intervalPatch);
+
+        const origRenderDecision = window.renderDecision;
+        window.renderAll = function() {
+          // Call all original renders
+          renderPrices();
+          renderEconomics();
+          renderDecision();
+          renderMandi();
+          renderTrends();
+          renderSupply();
+          renderMarkets();
+          renderForecast();
+          renderLastUpdate();
+          // Also update summary
+          renderSummary();
+        };
+
+        function renderSummary() {
+          const e = calcEconomics();
+          const f = calcForecast();
+          const mEl = document.getElementById('summary-margin');
+          const fEl = document.getElementById('summary-forecast');
+          const sEl = document.getElementById('summary-supply');
+
+          if (mEl) {
+            const sign = e.margin >= 0 ? '+' : '';
+            mEl.textContent = sign + '₹' + Math.round(e.margin).toLocaleString('en-IN');
+            mEl.className = 'econ-value ' + (e.margin > 150 ? 'positive' : e.margin > 0 ? 'warning' : 'negative');
+          }
+          if (fEl) {
+            fEl.textContent = '₹' + Math.round(f.fwd).toLocaleString('en-IN');
+          }
+          if (sEl) {
+            const t = state.seedSupplyTrend || 'stable';
+            const badge = { up: '<span class="trend-badge up">▲ Rising</span>', down: '<span class="trend-badge down">▼ Falling</span>', stable: '<span class="trend-badge stable">— Stable</span>' };
+            sEl.innerHTML = badge[t] || badge.stable;
+          }
+        }
+      }, 200);
+    };
+    patchSummary();
+  });
+</script>
+
+</body>
+</html>
